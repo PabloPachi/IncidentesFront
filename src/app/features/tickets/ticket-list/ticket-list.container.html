@@ -1,0 +1,293 @@
+<section class="mx-auto min-w-0 max-w-[1240px]" aria-labelledby="tickets-heading">
+  <div class="mb-7 flex flex-wrap items-start justify-between gap-5">
+    <div>
+      <p class="mt-0 mb-2 text-[11px] font-bold tracking-[.13em] text-accent uppercase">{{ roleLabel() }} · Mesa de
+        ayuda</p>
+      <h1 id="tickets-heading" class="m-0 text-[clamp(24px,2.4vw,30px)] leading-tight font-bold tracking-[-.035em]">{{
+        heading() }}</h1>
+      <p class="mt-2.5 mb-0 max-w-[680px] leading-relaxed text-muted">{{ description() }}</p>
+    </div>
+    @if (canCreate()) { <button
+      class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent bg-accent px-4 py-2.5 text-sm leading-5 font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
+      type="button" (click)="openCreate()"><app-icon name="plus" />Nuevo incidente</button> }
+  </div>
+  <div class="mb-6 grid grid-cols-4 gap-4 max-md:grid-cols-2 max-md:gap-3" aria-label="Resumen de esta vista">
+    @for (stat of stats; track stat.value) {
+    <article class="rounded-[10px] border border-line bg-surface p-5 max-md:p-4">
+      <div class="flex items-center justify-between gap-3">
+        <p class="m-0 text-xs text-muted">{{ stat.label }}</p><span
+          class="grid size-8 place-items-center rounded-lg bg-surface-subtle text-muted"><app-icon
+            [name]="stat.icon" /></span>
+      </div><strong class="my-2 mb-2 block text-[30px] leading-tight font-semibold tracking-[-.04em]">{{
+        !store.lastUpdated() && (store.loading() || store.error()) ? '—' : count(stat.value) }}</strong>
+      <p class="text-[11px] text-subtle">{{ stat.note }}</p>
+    </article>
+    }
+  </div>
+  <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-soft"
+    aria-labelledby="list-heading" [attr.aria-busy]="store.loading()">
+    <div class="flex items-center justify-between gap-4 border-b border-line px-6 py-[22px] max-md:px-5 max-md:py-5">
+      <div>
+        <h2 id="list-heading" class="m-0 text-base font-semibold">Listado de incidentes</h2>
+        <p class="mt-1 text-xs leading-relaxed text-muted">{{ filtered().length }} {{ filtered().length === 1 ?
+          'registro disponible' : 'registros disponibles' }}</p>
+      </div><button
+        class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm leading-5 font-semibold text-ink transition-colors hover:border-line-strong-hover hover:bg-surface-subtle"
+        type="button" [disabled]="store.loading()" (click)="store.load()"><app-icon name="refresh" />{{ store.loading()
+        ? 'Actualizando…' : 'Actualizar' }}</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-3 border-b border-line px-6 py-4 max-md:p-4">
+
+      <!-- Campo de búsqueda con Flexbox interno -->
+      <label
+        class="flex h-11 min-w-[200px] flex-1 items-center gap-2.5 rounded-lg border border-input-border bg-surface px-3.5 transition-[border-color,box-shadow] hover:border-input-border-hover focus-within:border-input-focus focus-within:ring-[3px] focus-within:ring-focus-soft max-md:basis-full">
+        <app-icon name="search" class="size-4 shrink-0 text-subtle" />
+        <span class="sr-only">Buscar tickets</span>
+        <input style="--ui-focus: transparent;"
+          class="w-full border-0 bg-transparent p-0 text-ink shadow-none placeholder:text-placeholder focus:outline-none"
+          type="search" aria-label="Buscar tickets" placeholder="Buscar por código, título o descripción"
+          [value]="search()" (input)="search.set($any($event.target).value)" />
+
+      </label>
+
+      <!-- Selector de estado con flecha SVG nativa (no depende de app-icon) -->
+      <label class="relative w-[200px] max-md:w-full">
+        <span class="sr-only">Filtrar por estado</span>
+        <select
+          class="block h-11 w-full appearance-none rounded-lg border border-input-border bg-surface py-2 pr-9 pl-3 text-ink transition-[border-color,box-shadow] hover:border-input-border-hover focus:border-input-focus focus:ring-[3px] focus:ring-focus-soft focus:outline-none"
+          aria-label="Filtrar por estado" [value]="status()" (change)="status.set($any($event.target).value)">
+          <option value="">Todos los estados</option>
+          @for (item of statuses; track item.value) {
+          <option [value]="item.value">{{ item.label }}</option>
+          }
+        </select>
+        <!-- SVG directo para asegurar que la flecha siempre se dibuje -->
+        <svg class="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-subtle"
+          viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd"
+            d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+            clip-rule="evenodd" />
+        </svg>
+      </label>
+
+    </div>
+
+    @if (store.error()) { <div class="px-6 pt-5"><app-feedback-message tone="error"
+        title="No pudimos actualizar el listado" [message]="store.error()">
+        <div class="mt-3 flex flex-wrap gap-2.5"><button
+            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm leading-5 font-semibold text-ink transition-colors hover:border-line-strong-hover hover:bg-surface-subtle"
+            type="button" (click)="store.load()">Reintentar</button></div>
+      </app-feedback-message></div> }
+    @if (store.loading() && !store.lastUpdated()) {
+    <div class="flex min-h-[160px] items-center justify-center gap-2.5 p-6 text-muted" role="status"><span
+        class="inline-block size-[17px] flex-none animate-spin rounded-full border-2 border-current border-r-transparent"
+        aria-hidden="true"></span>Cargando tus incidentes…</div>
+    } @else if (filtered().length) {
+    <div class="relative max-w-full min-w-0 overflow-auto overscroll-x-contain">
+      <table class="w-full border-collapse text-left text-[13px] max-md:min-w-[600px]">
+        <caption class="sr-only">{{ heading() }}. Abre un incidente para consultar su detalle.</caption>
+        <thead>
+          <tr>
+            <th scope="col"
+              class="border-b border-line bg-surface-muted px-6 py-3 text-[11px] font-semibold tracking-[.05em] text-muted uppercase whitespace-nowrap max-[1100px]:px-[18px]">
+              Incidente</th>
+            <th scope="col"
+              class="border-b border-line bg-surface-muted px-6 py-3 text-[11px] font-semibold tracking-[.05em] text-muted uppercase whitespace-nowrap max-[1100px]:px-[18px]">
+              Estado</th>
+            <th scope="col"
+              class="border-b border-line bg-surface-muted px-6 py-3 text-[11px] font-semibold tracking-[.05em] text-muted uppercase whitespace-nowrap max-[1100px]:px-[18px]">
+              Asignación</th>
+            <th scope="col"
+              class="border-b border-line bg-surface-muted px-6 py-3 text-[11px] font-semibold tracking-[.05em] text-muted uppercase whitespace-nowrap max-[1100px]:px-[18px]">
+              Fecha de registro</th>
+            <th scope="col"
+              class="border-b border-line bg-surface-muted px-6 py-3 text-[11px] font-semibold tracking-[.05em] text-muted uppercase whitespace-nowrap max-[1100px]:px-[18px]">
+              <span class="sr-only">Abrir</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (ticket of paged(); track ticket.codeTicket) {
+          <tr class="hover:bg-surface-hover [&:last-child>td]:border-b-0">
+            <td class="border-b border-line-subtle px-6 py-[18px] align-middle max-[1100px]:px-[18px]"><a
+                class="block min-w-[180px] font-semibold text-ink no-underline hover:text-accent hover:underline hover:underline-offset-[3px]"
+                [routerLink]="['/tickets', ticket.codeTicket]">{{ ticket.title }}</a><span
+                class="mt-[5px] block font-mono text-[11px] break-words text-subtle">{{ ticket.codeTicket }}</span></td>
+            <td class="border-b border-line-subtle px-6 py-[18px] align-middle max-[1100px]:px-[18px]"><app-status-badge
+                [status]="ticket.status" /></td>
+            <td
+              class="border-b border-line-subtle px-6 py-[18px] align-middle text-xs whitespace-nowrap text-muted max-[1100px]:px-[18px]">
+              {{ ticket.assignedDeveloperId ? 'Asignado' : 'Sin asignar' }}</td>
+            <td
+              class="border-b border-line-subtle px-6 py-[18px] align-middle text-xs whitespace-nowrap text-muted max-[1100px]:px-[18px]">
+              {{ ticket.createdAt ? (ticket.createdAt | date:'dd MMM yyyy') : 'No disponible' }}</td>
+            <td class="border-b border-line-subtle px-6 py-[18px] align-middle max-[1100px]:px-[18px]"><a
+                class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted hover:bg-surface-subtle hover:text-ink"
+                [routerLink]="['/tickets', ticket.codeTicket]"
+                [attr.aria-label]="'Ver incidente ' + ticket.codeTicket"><app-icon name="arrow" /></a></td>
+          </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    } @else if (!store.error()) {
+    <div class="flex min-h-[250px] flex-col items-center justify-center px-6 py-10 text-center"><span
+        class="mb-4 grid size-12 place-items-center rounded-xl border border-line bg-surface-subtle text-muted"><app-icon
+          [name]="search() || status() ? 'search' : 'inbox'" /></span>
+      <h3 class="mt-0 mb-[7px] text-[15px] font-semibold">{{ search() || status() ? 'No encontramos coincidencias' :
+        'Aún no hay incidentes en esta vista' }}</h3>
+      <p class="m-0 max-w-[400px] text-[13px] text-muted">{{ search() || status() ? 'Prueba con otro término o quita los
+        filtros para ver más registros.' : 'Los incidentes aparecerán aquí cuando estén disponibles.' }}</p>@if
+      (search() || status()) { <button
+        class="mt-[18px] inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm leading-5 font-semibold text-ink transition-colors hover:border-line-strong-hover hover:bg-surface-subtle"
+        type="button" (click)="clearFilters()">Limpiar filtros</button> } @else if (canCreate()) { <button
+        class="mt-[18px] inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line-strong bg-surface px-4 py-2.5 text-sm leading-5 font-semibold text-ink transition-colors hover:border-line-strong-hover hover:bg-surface-subtle"
+        type="button" (click)="openCreate()">Crear mi primer incidente</button> }
+    </div>
+    }
+    @if (filtered().length) { <div
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-3.5 text-xs text-muted">
+      <span>{{ firstRow() }}–{{ lastRow() }} de {{ filtered().length }} registros</span>
+      <nav class="flex flex-wrap items-center justify-end gap-2.5 max-md:w-full max-md:justify-between"
+        aria-label="Páginas del listado"><button
+          class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted hover:bg-surface-subtle hover:text-ink"
+          type="button" aria-label="Página anterior" [disabled]="page() === 1" (click)="page.set(page() - 1)"><app-icon
+            name="back" /></button><span>Página {{ page() }} de {{ pageCount() }}</span><button
+          class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-muted hover:bg-surface-subtle hover:text-ink"
+          type="button" aria-label="Página siguiente" [disabled]="page() >= pageCount()"
+          (click)="page.set(page() + 1)"><app-icon name="arrow" /></button></nav>
+    </div> }
+  </section>
+  @if (store.lastUpdated()) { <p class="mt-4 text-xs leading-relaxed text-muted">Última actualización: {{
+    store.lastUpdated() | date:'HH:mm' }}. Los resultados corresponden a tu acceso y a la vista seleccionada.</p> }
+</section>
+<app-modal class="max-h-[85vh] overflow-y-auto block pr-3 custom-scrollbar" 
+  [label]="creationResult() ? 'Resultado del registro del incidente' : 'Nuevo incidente'" [busy]="creating()"
+  [open]="showModal()" (closed)="closeModal()">
+  
+  @if (creationResult(); as result) {
+  <!-- Cabecera de Resultado con fondo primary, texto centrado y forma redondeada en U -->
+  <div class="relative flex flex-col items-center text-center bg-primary text-primary-contrast rounded-b-3xl p-6 shadow-sm">
+    <span
+      [class]="result.warning ? 'mb-3 grid size-12 shrink-0 place-items-center rounded-full bg-warning-soft text-warning-strong shadow-inner' : 'mb-3 grid size-12 shrink-0 place-items-center rounded-full bg-white/15 text-primary-contrast shadow-inner'">
+      <app-icon name="file" />
+    </span>
+    <p class="mt-0 mb-1.5 text-[11px] font-semibold tracking-wider text-primary-contrast/80 uppercase">Resultado del registro</p>
+    <h2 #resultHeading class="mt-0 mb-1 text-lg font-semibold tracking-tight text-primary-contrast" tabindex="-1">{{ result.warning
+      ? 'Incidente creado con pasos pendientes' : 'Incidente registrado' }}
+    </h2>
+    <p class="m-0 text-xs text-primary-contrast/90">{{ result.ticket.title }}</p>
+  </div>
+
+  <div class="p-6">
+    <div
+      class="mb-5 inline-flex items-center gap-2.5 rounded-md border border-line bg-surface-muted px-3.5 py-2 font-mono text-xs font-semibold text-ink">
+      <app-icon name="file" class="text-muted" />{{ result.ticket.codeTicket }}
+    </div>
+    @if (creating()) { 
+      <div class="flex min-h-0 items-center justify-center gap-2.5 rounded-lg border border-line bg-surface-muted/50 p-5 text-xs text-muted"
+      role="status">
+      <span class="inline-block size-4 flex-none animate-spin rounded-full border-2 border-muted border-r-transparent" aria-hidden="true">
+        Guardando el reporte y las evidencias…
+      </span>
+    </div> 
+  }
+    @else if (result.warning) { 
+      <app-feedback-message tone="warning" title="El incidente ya está registrado" [message]="result.warning">
+      <div class="mt-3 flex flex-wrap gap-2.5">
+        <button
+          class="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle hover:text-ink shadow-2xs"
+          type="button" (click)="retryPending()">Reintentar archivos pendientes
+        </button>
+      </div>
+    </app-feedback-message> }
+    @else { 
+      <p class="m-0 text-xs leading-relaxed text-muted">El registro y su documentación se guardaron correctamente.
+      Puedes abrir el detalle para consultar su estado.
+    </p> }
+  </div>
+  <div class="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-muted/50 px-6 py-4">
+    <button
+      class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-transparent px-3.5 py-2 text-xs font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-ink"
+      type="button" [disabled]="creating()" (click)="closeModal()">Volver al listado</button>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-surface px-4 py-2 text-xs font-medium text-accent transition-colors hover:bg-surface-subtle hover:text-ink shadow-2xs"
+        type="button" [disabled]="creating()" (click)="createAnother()">Crear otro</button>
+      <button
+        class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-3.5 py-2 text-xs font-medium text-input transition-colors hover:bg-accent-hover shadow-2xs"
+        type="button" [disabled]="creating()" (click)="openCreated()">Ver incidente<app-icon name="arrow" /></button>
+    </div>
+  </div>
+  } @else {
+  <!-- Cabecera del Formulario con fondo primary, texto centrado, botón de cerrar absoluto y forma redondeada en U -->
+  <div class="relative flex flex-col items-center text-center bg-accent text-primary-contrast rounded-b-full p-6  shadow-sm">
+    <button
+      class="absolute top-4 right-4 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15 text-primary-contrast hover:bg-white/25 transition-colors"
+      type="button" aria-label="Cerrar formulario" [disabled]="creating()" (click)="closeModal()"><app-icon
+        name="close" /></button>
+    <h2 class="mt-0 mb-1 text-lg font-semibold tracking-tight text-input">Registrar un incidente</h2>
+    <p class="m-0 text-xs text-input">Cuéntanos qué ocurrió. El equipo revisará tu solicitud.</p>
+  </div>
+
+  <form [formGroup]="ticketForm" (ngSubmit)="onCreate()" [attr.aria-busy]="creating()" novalidate>
+    <fieldset class="flex flex-col gap-5 p-6" [disabled]="creating()">
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label for="create-title" class="text-xs  text-muted">Título del incidente</label>
+        <input id="create-title"
+          class="block min-h-9 w-full rounded-full border border-line-strong bg-surface px-3.5 py-2.5 text-xs text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none aria-invalid:border-danger"
+          autofocus formControlName="title" maxlength="300" placeholder="Ej. Error al confirmar un pago" required
+          [attr.aria-invalid]="ticketForm.controls.title.touched && ticketForm.controls.title.invalid"
+          aria-describedby="create-title-help" />
+        <p id="create-title-help"
+          [class]="ticketForm.controls.title.touched && ticketForm.controls.title.invalid ? 'm-0 text-[11px] leading-relaxed text-danger' : 'm-0 text-[11px] leading-relaxed text-muted'">
+          {{ ticketForm.controls.title.touched && ticketForm.controls.title.invalid ? 'Escribe un título de hasta 300
+          caracteres.' : 'Resume el problema en una frase.' }}</p>
+      </div>
+      <div class="flex min-w-0 flex-col gap-1.5">
+        <label for="create-description" class="text-xs text-muted"> Descripción del problema </label>
+        <textarea id="create-description"
+          class="block min-h-[120px] w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none aria-invalid:border-danger"
+          formControlName="technicalError" rows="4" placeholder="¿Qué intentabas hacer? ¿Qué ocurrió?" required
+          [attr.aria-invalid]="ticketForm.controls.technicalError.touched && ticketForm.controls.technicalError.invalid"
+          aria-describedby="create-description-help"></textarea>
+        <p id="create-description-help"
+          [class]="ticketForm.controls.technicalError.touched && ticketForm.controls.technicalError.invalid ? 'm-0 text-[11px] leading-relaxed text-danger' : 'm-0 text-[11px] leading-relaxed text-muted'">
+          {{ ticketForm.controls.technicalError.touched && ticketForm.controls.technicalError.invalid ? 'Describe el
+          problema para que podamos atenderlo.' : 'Incluye los pasos para reproducir el problema y el mensaje de error,
+          si lo hay.' }}</p>
+      </div>
+      <app-evidence-upload-zone [items]="evidencePreviews()" [disabled]="creating()"
+        (selected)="addEvidenceFiles($event)" (remove)="removeEvidence($event)" />
+      @if (evidenceError()) { <app-feedback-message tone="warning" title="Revisa los archivos seleccionados"
+        [message]="evidenceError()" /> }
+    </fieldset>
+    <div class="flex flex-col gap-3 border-t border-line bg-surface-muted/50 px-6 py-4">
+      @if (validationError()) { <app-feedback-message tone="warning" title="Revisa los campos"
+        [message]="validationError()" /> }
+      @if (store.createError()) { <div #creationAlert tabindex="-1"><app-feedback-message tone="error"
+          title="No pudimos registrar el incidente" [message]="store.createError()" /></div> }
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="m-0 text-xs leading-relaxed text-muted">Tu solicitud se enviará al equipo de soporte.</p>
+        <div class="flex flex-wrap items-center gap-2.5">
+     <button
+  class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-surface px-5 py-2 text-xs font-medium text-accent transition-colors hover:bg-accent-soft hover:text-accent-hover shadow-2xs"
+  type="button"
+  [disabled]="creating()"
+  (click)="closeModal()">
+  Cancelar
+</button>
+          <button
+            class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-3.5 py-2 text-xs font-medium text-strong-contrast transition-colors hover:bg-accent-hover shadow-2xs"
+            type="submit" [disabled]="creating()">@if (creating()) { 
+              <span
+              class="inline-block size-3.5 flex-none animate-spin rounded-full border-2 border-white border-r-transparent"
+              aria-hidden="true"></span> }
+              {{ creating() ? 'Registrando…' : 'Registrar incidente' }}</button>
+        </div>
+      </div>
+      <span role="status" class="sr-only">{{ creating() ? 'Registrando tu incidente. Espera un momento.' : '' }}</span>
+    </div>
+  </form>
+  }
+</app-modal>

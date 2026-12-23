@@ -1,0 +1,699 @@
+<section class="mx-auto min-w-0 max-w-[1240px]" aria-labelledby="detail-heading">
+
+  <!-- ============================================================
+       1. CABECERA: volver → título → código y estado
+       ============================================================ -->
+  <div class="mb-7 flex flex-wrap items-start justify-between gap-5">
+    <div class="min-w-0">
+      <a class="-ml-2.5 mb-3 inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-transparent bg-transparent px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        routerLink="/inicio">
+        <app-icon name="back" />Volver a incidentes
+      </a>
+      <p class="mt-0 mb-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">Detalle del incidente</p>
+      <h1 id="detail-heading" class="m-0 max-w-[75ch] text-xl font-semibold tracking-tight text-ink text-balance">{{
+        ticket()?.title || 'Detalle del incidente' }}</h1>
+      <div class="mt-2.5 flex flex-wrap items-center gap-3">
+        @if (ticket(); as t) {
+        <span class="m-0 block font-mono text-xs text-muted">{{ t.codeTicket }}</span>
+        <app-status-badge [status]="t.status" />
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       2. ESTADOS GLOBALES: feedback de página → cargando → error
+       ============================================================ -->
+  @if (feedbackArea() === 'page') { <ng-container [ngTemplateOutlet]="operationFeedback" /> }
+
+  @if (loading() && !ticket()) {
+  <div
+    class="flex min-h-[160px] items-center justify-center gap-2.5 rounded-xl border border-line bg-surface p-6 text-muted shadow-xs"
+    role="status">
+    <span
+      class="inline-block size-4 flex-none animate-spin motion-reduce:animate-none rounded-full border-2 border-muted border-r-transparent"
+      aria-hidden="true"></span>
+    Cargando el detalle del incidente…
+  </div>
+  }
+
+  @if (!ticket() && !loading()) {
+  <div
+    class="flex min-h-[250px] flex-col items-center justify-center rounded-xl border border-line bg-surface px-6 py-10 text-center shadow-xs">
+    <span class="mb-4 grid size-12 place-items-center rounded-xl border border-line bg-surface-muted text-muted">
+      <app-icon name="file" />
+    </span>
+    <h3 class="mt-0 mb-1.5 text-sm font-semibold text-ink">No pudimos abrir este incidente</h3>
+    <p class="m-0 max-w-[400px] text-xs leading-relaxed text-muted">Comprueba tu conexión o vuelve al listado para
+      seleccionar otro registro.</p>
+    <button
+      class="mt-4 inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle hover:text-ink shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      type="button" (click)="ngOnInit()">Reintentar carga</button>
+  </div>
+  }
+
+  @if (ticket(); as t) {
+  <!-- items-start es obligatorio: evita que el aside se estire a la altura del contenido y permite el sticky -->
+  <div
+    class="grid grid-cols-[minmax(0,1fr)_288px] items-start gap-6 max-[1100px]:grid-cols-[minmax(0,1fr)_250px] max-[1100px]:gap-4 max-md:grid-cols-1">
+
+    <!-- ============================================================
+         3. COLUMNA PRINCIPAL: diagnóstico y solución → barra de guardado
+         ============================================================ -->
+    <div class="flex min-w-0 flex-col gap-6">
+
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-surface shadow-xs"
+        aria-labelledby="knowledge-heading" [attr.aria-busy]="detailsLoading()">
+
+        <!-- 3.1 Encabezado de la tarjeta + botón Editar / modo edición -->
+        <div class="flex items-center justify-between gap-4 border-b border-line px-6 py-5">
+          <div>
+            <h2 id="knowledge-heading" class="m-0 text-sm font-semibold text-ink">Diagnóstico y solución</h2>
+            <p class="mt-0.5 mb-0 text-xs text-muted">Documentación y evidencias del proceso de atención.</p>
+          </div>
+          @if (!detailsLoading() && !detailsError()) {
+          @if (editMode()) {
+          <span
+            class="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-semibold text-accent">
+            <span class="inline-block size-1.5 rounded-full bg-accent" aria-hidden="true"></span>Modo edición
+          </span>
+          } @else if (canEditTechnicalError() || canEditCauseResolution() || canAddEvidence()) {
+          <button
+            class="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink shadow-2xs transition-colors hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            type="button" [disabled]="busy()" (click)="startEdit()">
+            <app-icon name="edit" />Editar
+          </button>
+          } @else {
+          <app-icon name="book" class="text-subtle" />
+          }
+          }
+        </div>
+
+        @if (detailsLoading()) {
+        <!-- 3.2 Cargando -->
+        <div class="flex min-h-[160px] items-center justify-center gap-2.5 p-6 text-muted" role="status">
+          <span
+            class="inline-block size-4 flex-none animate-spin motion-reduce:animate-none rounded-full border-2 border-muted border-r-transparent"
+            aria-hidden="true"></span>
+          Cargando documentación y evidencias…
+        </div>
+        } @else if (detailsError()) {
+          <!-- 3.3 Error -->
+          <div class="p-6">
+            <app-feedback-message tone="error" title="No pudimos cargar la documentación" [message]="detailsError()">
+              <div class="mt-3 flex flex-wrap gap-2.5">
+                <button
+                  class="inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-3.5 py-2 text-xs font-medium text-ink transition-colors hover:bg-surface-subtle hover:text-ink shadow-2xs disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  type="button" [disabled]="busy()" (click)="retryDetails()">Reintentar carga</button>
+              </div>
+            </app-feedback-message>
+          </div>
+          } 
+          
+          @else {
+
+            <!-- 3.4 Selector de registro de conocimiento (solo si hay más de uno) -->
+            @if (knowledgeEntries().length > 1) {
+              <div class="border-b border-line bg-surface-muted/40 px-6 py-4">
+                <label class="flex min-w-0 flex-col gap-1.5">
+                  <span class="text-xs font-semibold text-ink">Registro de conocimiento</span>
+                  <select
+                    class="block min-h-9 w-full rounded-md border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink transition-colors hover:border-muted focus:border-input-focus focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+                    [value]="knowledge()?.errorKnowledgeId || ''" [disabled]="busy()"
+                    (change)="selectKnowledge($any($event.target).value)">
+                    @for (entry of knowledgeEntries(); track entry.errorKnowledgeId; let i = $index) {
+                    <option [value]="entry.errorKnowledgeId">Registro {{ i + 1 }} · {{ entry.technicalError?.slice(0, 35) ||
+                      'Diagnóstico' }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            }
+
+            <!-- 3.5 Pestañas de etapas -->
+              <div class="flex gap-6 border-b border-line px-6" role="tablist" aria-label="Etapas del diagnóstico">
+                @for (tab of tabs; track tab.type; let i = $index) {
+                <button
+                  class="-mb-px flex items-center gap-2 border-0 border-b-2 border-transparent bg-transparent px-0 py-3.5 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:text-ink aria-selected:border-accent aria-selected:font-semibold aria-selected:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  type="button" role="tab" [id]="'tab-' + tab.type" [attr.aria-controls]="'panel-' + tab.type"
+                  [attr.aria-selected]="activeTab() === tab.type" [tabIndex]="activeTab() === tab.type ? 0 : -1"
+                  (click)="selectTab(tab.type)" (keydown)="tabKey($event, i)">
+                  <span
+                    class="inline-grid size-5 place-items-center rounded-full bg-surface-subtle text-[10px] font-semibold text-muted"
+                    aria-hidden="true">{{ i + 1 }}</span>
+                  {{ tab.label }}
+                </button>
+          }
+        </div>
+
+        <!-- 3.6 Panel de la etapa activa -->
+        <div class="flex flex-col gap-5 p-6" role="tabpanel" [id]="'panel-' + activeTab()"
+          [attr.aria-labelledby]="'tab-' + activeTab()" tabindex="0">
+
+          <!-- 3.6.1 Avisos primero: documentación pendiente y estado vacío -->
+          @if (ticketDraft()) { <app-feedback-message tone="warning" title="Documentación pendiente"
+            message="Hay documentación o evidencias que todavía no se guardaron. Selecciona Guardar cambios para completar el envío." />
+          }
+
+          @if (!knowledge()) {
+          <p class="m-0 text-xs leading-relaxed text-muted">{{ canEditTechnicalError() || canEditCauseResolution() ?
+            'Selecciona Editar para registrar la documentación técnica.' : 'Aún no se ha registrado
+            documentación técnica.' }}</p>
+          }
+
+          <!-- 3.6.2 Autoría de la etapa (contexto antes del contenido) -->
+          @if (stageAudit(activeTab()); as stage) {
+          <div
+            class="flex flex-wrap items-center gap-x-2 gap-y-1 border-l-2 border-accent/50 pl-3 text-[11px] text-muted">
+            <span>{{ activeTab() === 'ERROR' ? 'Reportado por' : 'Última actualización por' }} <strong
+                class="font-semibold text-ink">{{ stage.actorName }}</strong></span>
+            <span aria-hidden="true">·</span><time [attr.datetime]="stage.occurredAt">{{ stage.occurredAt | date:'dd MMM
+              yyyy, HH:mm' }}</time>
+            @if (stage.isHistoricalApproximation) { <span class="text-subtle">(autor aproximado; el historial por etapa
+              no se conservaba)</span> }
+          </div>
+          } @else if (activeTab() !== 'ERROR') {
+          <p class="m-0 border-l-2 border-line pl-3 text-[11px] text-muted">Aún no hay cambios registrados para esta
+            etapa.</p>
+          }
+
+          <!-- 3.6.3 Campo de texto de la etapa -->
+          <div class="flex min-w-0 flex-col gap-1.5" [formGroup]="knowledgeForm">
+            <div class="flex items-center justify-between gap-3">
+              <label [for]="'knowledge-' + activeTab()" class="text-xs font-semibold text-ink">{{ section().label
+                }}</label>
+              <span class="text-[11px] text-subtle">{{ activeTab() === 'ERROR' ? 'Obligatorio' : 'Opcional' }}</span>
+            </div>
+
+            @if (activeTab() === 'ERROR') {
+            <textarea id="knowledge-ERROR"
+              class="block min-h-[110px] w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none read-only:bg-surface-muted/60 read-only:text-muted"
+              formControlName="technicalError" rows="5" [readonly]="!editMode() || !canEditTechnicalError() || busy()"
+              [attr.aria-invalid]="knowledgeForm.controls.technicalError.touched && knowledgeForm.controls.technicalError.invalid"
+              placeholder="Describe el síntoma, el mensaje de error o los pasos para reproducirlo."></textarea>
+            }
+            @if (activeTab() === 'CAUSE') {
+            <textarea id="knowledge-CAUSE"
+              class="block min-h-[110px] w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none read-only:bg-surface-muted/60 read-only:text-muted"
+              formControlName="rootCause" rows="5" [readonly]="!editMode() || !canEditCauseResolution() || busy()"
+              placeholder="Explica qué originó el incidente."></textarea>
+            }
+            @if (activeTab() === 'RESOLUTION') {
+            <textarea id="knowledge-RESOLUTION"
+              class="block min-h-[110px] w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none read-only:bg-surface-muted/60 read-only:text-muted"
+              formControlName="resolutionApplied" rows="5"
+              [readonly]="!editMode() || !canEditCauseResolution() || busy()"
+              placeholder="Describe los pasos y cambios aplicados para resolver el incidente."></textarea>
+            }
+
+            @if (activeTab() === 'ERROR' && knowledgeForm.controls.technicalError.touched &&
+            knowledgeForm.controls.technicalError.invalid) {
+            <p class="m-0 text-xs text-danger" role="alert">Completa el error técnico antes de guardar la
+              documentación.</p>
+            }
+          </div>
+
+          <!-- 3.6.4 Evidencias: encabezado → feedback de descarga → zona de imágenes -->
+          <div class="flex items-center justify-between gap-3 border-t border-line pt-5">
+            <div>
+              <h3 class="m-0 text-xs font-semibold text-ink">Evidencias de {{ section().label.toLowerCase() }}</h3>
+              <p class="mt-0.5 mb-0 text-[11px] text-muted">{{ visibleImages().length }} {{ visibleImages().length ===
+                1 ? 'imagen guardada' : 'imágenes guardadas' }}</p>
+            </div>
+          </div>
+
+          @if (feedbackArea() === 'evidence') { <ng-container [ngTemplateOutlet]="operationFeedback" /> }
+
+          <app-evidence-upload-zone inputId="evidence-file" [customContent]="true"
+            [uploadEnabled]="canAddEvidence() && editMode()" [disabled]="busy()" (selected)="addEvidenceFiles($event)">
+            <div class="grid grid-cols-3 gap-3 max-md:grid-cols-2 max-[480px]:grid-cols-1">
+
+              <!-- Primero las evidencias ya guardadas -->
+              @for (image of visibleImages(); track image.imageEvidenceId) {
+                <figure class="m-0 min-w-0 overflow-hidden rounded-lg border border-line bg-surface shadow-2xs">
+                  <div class="flex h-36 items-center justify-center bg-surface-muted">
+                    @if (image.loading) { <span role="status" class="text-xs text-subtle">Cargando imagen…</span> }
+                    @else if (image.previewError) {
+                    <div class="p-3 text-center">
+                      <p class="mb-2 mt-0 text-xs text-muted">No se pudo mostrar.</p>
+                      <button
+                        class="inline-flex h-8 items-center justify-center rounded border border-line-strong bg-surface px-2.5 text-[11px] text-ink hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        type="button" (click)="retryPreview(image)">Reintentar</button>
+                    </div>
+                    }
+                    @else if (image.previewUrl) {
+                    <button type="button"
+                      class="size-full cursor-zoom-in border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent relative"
+                      [attr.aria-label]="'Ampliar imagen ' + image.fileName" (click)="openImage(image)">
+
+                      <img class="h-full w-full object-contain transition-all duration-200" [class.opacity-40]="evidenceToDelete().includes(image.imageEvidenceId)" [src]="image.previewUrl"
+                        [alt]="section().label + ': ' + image.fileName" (error)="previewFailed(image)" />
+                    </button>
+                    }
+                  </div>
+                  <figcaption class="p-2.5 text-[11px] text-muted">
+                    <p class="m-0 min-w-0 truncate font-medium text-ink" [title]="image.fileName">{{ image.fileName }}
+                    </p>
+                    <div class="mt-2 flex flex-wrap items-center gap-2">
+                      <button
+                        class="inline-flex h-7 items-center gap-1 rounded border border-line bg-surface px-2 text-[11px] font-medium text-muted transition-colors hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        type="button" [disabled]="busy()" (click)="download(image)">
+                        <app-icon name="download" />Descargar
+                      </button>
+                      @if (canAddEvidence() && editMode()) {
+                        @if (evidenceToDelete().includes(image.imageEvidenceId)) {
+                        <span class="text-danger">Se eliminará al guardar</span>
+                        <button
+                        class="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] text-ink hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        type="button" [disabled]="busy()" [attr.aria-label]="'Cancelar eliminación de ' + image.fileName"
+                        (click)="cancelRemoveEvidence(image.imageEvidenceId)">Cancelar eliminación</button>
+                        } @else {
+                        <button
+                        class="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                        type="button" [disabled]="busy()" [attr.aria-label]="'Eliminar evidencia ' + image.fileName"
+                        (click)="removeEvidence(image.imageEvidenceId)">Eliminar evidencia</button>
+                        }
+                      }
+                    </div>
+
+                    @if (evidence()?.imageEvidenceId === image.imageEvidenceId) {
+                      <div [formGroup]="evidenceForm" class="mt-3 flex flex-col gap-3 border-t border-line pt-3">
+                        <label class="flex min-w-0 flex-col gap-1">
+                          <span class="text-[11px] font-semibold text-ink">Nombre de archivo</span>
+                          <input
+                            class="block h-8 w-full rounded border border-line-strong bg-surface px-2.5 text-xs text-ink focus:border-input-focus focus:outline-none"
+                            formControlName="fileName" maxlength="255" [readonly]="busy()" />
+                        </label>
+                        <div class="flex min-w-0 flex-col gap-1">
+                          <span class="text-[11px] font-semibold text-ink">Etapa</span>
+                          <span class="text-xs text-muted">{{ section().label }}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <button
+                            class="inline-flex h-7 items-center rounded bg-strong px-2.5 text-[11px] font-medium text-strong-contrast hover:bg-strong-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            type="button" [disabled]="busy()" (click)="evidence.set(null)">Cerrar</button>
+                        </div>
+                      </div>
+                    }
+                  </figcaption>
+                </figure>
+              }
+
+              <!-- Después las nuevas, aún sin guardar (borrador) -->
+              @for (item of ticketDraft()?.files || []; track item.previewUrl) {
+              @if (item.type === activeTab()) {
+              <figure class="m-0 min-w-0 overflow-hidden rounded-lg border border-warning/40 bg-warning-soft/30">
+                <img class="h-32 w-full bg-surface-subtle object-contain" [src]="item.previewUrl"
+                  [alt]="'Pendiente: ' + item.file.name" />
+                <figcaption class="p-2.5 text-[11px] text-muted">
+                  <p class="m-0 min-w-0 truncate font-medium" [title]="item.file.name">{{ item.file.name }}</p>
+                  <div class="mt-1.5 flex items-center justify-between gap-2">
+                    <span class="text-warning-strong">Pendiente de guardar</span>
+                    <button
+                      class="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      type="button" [disabled]="busy()" [attr.aria-label]="'Quitar archivo pendiente ' + item.file.name"
+                      (click)="removeDraftEvidence(item.uploadId)">Quitar</button>
+                  </div>
+                </figcaption>
+              </figure>
+              }
+              }
+
+              <!-- Por último las recién agregadas en esta edición -->
+              @for (item of pendingEvidence(); track item.preview) {
+              @if (item.type === activeTab()) {
+              <figure class="m-0 min-w-0 overflow-hidden rounded-lg border border-warning/40 bg-warning-soft/30">
+                <img class="h-32 w-full bg-surface-subtle object-contain" [src]="item.preview"
+                  [alt]="'Pendiente: ' + item.file.name" />
+                <figcaption class="p-2.5 text-[11px] text-muted">
+                  <p class="m-0 min-w-0 truncate font-medium" [title]="item.file.name">{{ item.file.name }}</p>
+                  <div class="mt-1.5 flex items-center justify-between gap-2">
+                    <span class="text-warning-strong">Pendiente</span>
+                    <button
+                      class="inline-flex items-center gap-1 rounded border-0 bg-transparent p-0 text-[11px] text-danger hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50"
+                      type="button" [disabled]="busy()" [attr.aria-label]="'Quitar archivo pendiente ' + item.file.name"
+                      (click)="removePendingEvidence(item.preview)">Quitar</button>
+                  </div>
+                </figcaption>
+              </figure>
+              }
+              }
+            </div>
+
+            @if (!visibleImages().length && !pendingEvidence().length && !ticketDraft()?.files?.length) {
+            <div class="flex min-h-[120px] flex-col items-center justify-center p-5 text-center text-subtle">
+              <app-icon name="image" />
+              <p class="mt-2 mb-0 text-xs">Aún no hay imágenes para esta etapa.</p>
+            </div>
+            }
+          </app-evidence-upload-zone>
+        </div>
+        }
+      </section>
+
+      <!-- 3.7 Barra de guardado (sticky, siempre al final de la columna) -->
+      @if (editMode() || feedbackArea() === 'save') {
+      <footer class="sticky bottom-4 z-10 rounded-xl border border-line bg-surface/95 p-4 shadow-lg backdrop-blur-md"
+        [attr.aria-busy]="busy() && feedbackArea() === 'save'">
+        @if (feedbackArea() === 'save') { <ng-container [ngTemplateOutlet]="operationFeedback" /> }
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="m-0 flex items-center gap-2 text-xs text-muted">
+            @if (hasUnsavedChanges() && !busy()) {
+            <span class="inline-block size-2 flex-none rounded-full bg-warning" aria-hidden="true"></span>
+            }
+            <span>
+              {{ busy() && feedbackArea() === 'save' ? 'Guardando datos y evidencias…' : hasUnsavedChanges() ? 'Tienes
+              cambios sin guardar.' : 'Estás editando. Aún no hay cambios.' }}
+              @if (lastSaved() && !hasUnsavedChanges() && !editMode()) {
+              <span class="text-subtle"> Último guardado: {{ lastSaved() | date:'HH:mm' }}.</span>
+              }
+            </span>
+          </p>
+          <div class="flex flex-wrap items-center gap-2 max-md:w-full max-md:justify-between">
+            @if (editMode()) {
+            <button
+              class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-surface px-7 py-2 text-xs font-medium text-accent shadow-2xs transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 max-md:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              type="button" [disabled]="busy()" (click)="cancelEdit()">Cancelar</button>
+            }
+            @if (editMode() && canSaveChanges()) {
+            <button
+              class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-5 py-2 text-xs font-medium text-strong-contrast shadow-2xs transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 max-md:flex-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              type="button" [disabled]="busy() || !hasUnsavedChanges()" (click)="saveAll()">
+              @if (busy() && feedbackArea() === 'save') {
+              <span
+                class="inline-block size-3.5 flex-none animate-spin motion-reduce:animate-none rounded-full border-2 border-white border-r-transparent"
+                aria-hidden="true"></span>
+              }
+              {{ busy() && feedbackArea() === 'save' ? 'Guardando…' : 'Guardar cambios' }}
+            </button>
+            }
+          </div>
+        </div>
+        <p class="sr-only" role="status">{{ busy() && feedbackArea() === 'save' ? 'Guardando tus cambios. Espera un
+          momento.' : '' }}</p>
+      </footer>
+      }
+    </div>
+
+    <!-- ============================================================
+         4. ASIDE STICKY
+         Escritorio: Acciones → Seguimiento → Personas → Actividad
+         Móvil:      Seguimiento → Acciones → Personas → Actividad
+         - md:sticky + md:top-20  → se queda fijo al hacer scroll (en móvil vuelve al flujo normal)
+         - md:max-h-[calc(100dvh-3rem)] + md:overflow-y-auto → si el contenido es más alto que la pantalla, scrollea por dentro
+         - Si tu layout tiene un header fijo, ajusta top-20 a su altura + espacio
+         ============================================================ -->
+    <aside
+      class="flex flex-col gap-6 md:sticky md:top-20 md:max-h-[calc(100dvh-6.5rem)] md:overflow-y-auto md:overscroll-contain md:pb-4 md:pr-1 max-md:grid max-md:grid-cols-1 max-md:gap-4"
+      aria-label="Seguimiento y acciones">
+
+      <!-- 1. ACCIONES PRINCIPALES (Tarjeta destacada) -->
+      <section
+        class="min-w-0 shrink-0 overflow-hidden rounded-2xl border border-line/50 bg-surface/50 p-5 shadow-sm backdrop-blur-sm transition-all max-md:order-2"
+        aria-labelledby="actions-heading">
+
+        <h2 id="actions-heading" class="mb-4 text-sm font-medium text-ink">Gestión del ticket</h2>
+
+        @if (feedbackArea() === 'action' && !reviewDialog()) {
+        <ng-container [ngTemplateOutlet]="operationFeedback" />
+        }
+
+        @if (editMode() || hasUnsavedChanges()) {
+        <div class="mb-4 flex items-start gap-2 rounded-lg border border-warning/20 bg-warning-soft/10 p-3" role="note">
+          <svg class="mt-0.5 size-4 shrink-0 text-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <p class="m-0 text-xs text-muted">Guarda o cancela la edición antes de modificar el estado.</p>
+        </div>
+        }
+
+        <div class="flex flex-col gap-2.5">
+          @if (normalizedStatus() === 'SOLICITUD' && isAdmin()) {
+          <button class="btn-primary group" type="button" [disabled]="busy() || editMode() || hasUnsavedChanges()"
+            (click)="transition('approve')">
+            Aprobar solicitud
+          </button>
+          <button class="btn-secondary text-danger hover:border-danger/30 hover:bg-danger-soft/20" type="button"
+            [disabled]="busy() || editMode() || hasUnsavedChanges()" (click)="openReview('reject')">
+            Rechazar solicitud
+          </button>
+          }
+
+          @if (normalizedStatus() === 'EN_PROCESO' && isDeveloper() && !assignedToMe()) {
+          <button class="btn-primary" type="button" [disabled]="busy() || editMode() || hasUnsavedChanges()"
+            (click)="assignTicket()">
+            Tomar incidente
+          </button>
+          }
+
+          @if (normalizedStatus() === 'EN_PROCESO' && isAdmin()) {
+          <button class="btn-secondary" type="button" [disabled]="busy() || editMode() || hasUnsavedChanges()"
+            (click)="openReview('assign')">
+            Asignar desarrollador
+          </button>
+          }
+
+          @if (normalizedStatus() === 'EN_PROCESO' && (isAdmin() || (isDeveloper() && assignedToMe()))) {
+          <button class="btn-primary" type="button" [disabled]="busy() || editMode() || hasUnsavedChanges()"
+            (click)="transition('resolve')">
+            Marcar como resuelto
+          </button>
+          }
+
+          @if (normalizedStatus() === 'RESUELTO' && (isAdmin() || (role() === 'SOLICITANTE' && isTicketOwner()))) {
+          <button class="btn-primary" type="button" [disabled]="busy() || editMode() || hasUnsavedChanges()"
+            (click)="transition('accept')">
+            Aceptar solución y cerrar
+          </button>
+          }
+        </div>
+
+        <!-- Mensajes de estado integrados suavemente -->
+        <div class="mt-4 border-t border-line/40 pt-4 text-xs text-muted">
+          @if (normalizedStatus() === 'CERRADO') {
+          <p class="m-0 flex items-center gap-2"><span class="size-2 rounded-full bg-success"></span> Incidente cerrado.
+            Evidencias disponibles.</p>
+          }
+          @else if (normalizedStatus() === 'SOLICITUD' && !isAdmin()) {
+          <p class="m-0 flex items-center gap-2"><span class="size-2 rounded-full bg-warning animate-pulse"></span>
+            Pendiente de revisión por soporte.</p>
+          }
+          @else if (normalizedStatus() === 'RECHAZADO' || normalizedStatus() === 'CANCELADO') {
+          <p class="m-0 flex items-center gap-2"><span class="size-2 rounded-full bg-danger"></span> Incidente fuera de
+            atención.</p>
+          }
+        </div>
+
+        @if (busy() && feedbackArea() === 'action') {
+        <div class="mt-4 flex items-center justify-center gap-2 text-xs font-medium text-muted">
+          <svg class="size-4 animate-spin text-accent" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z">
+            </path>
+          </svg>
+          Procesando acción...
+        </div>
+        }
+      </section>
+
+      <!-- 2. DETALLES (Seguimiento y Personas unificados) -->
+      <section class="min-w-0 shrink-0 max-md:order-1" aria-labelledby="details-heading">
+        <div class="px-2">
+          <h2 id="details-heading" class="mb-4 text-sm font-medium text-ink">Detalles del ticket</h2>
+
+          @if (t.rejectionReason) {
+          <div class="mb-4 rounded-lg border-l-2 border-danger bg-danger-soft/10 p-3 text-xs">
+            <span class="block font-medium text-danger">Motivo de rechazo</span>
+            <span class="mt-1 block text-ink">{{ t.rejectionReason }}</span>
+          </div>
+          }
+
+          <dl class="grid grid-cols-2 gap-x-4 gap-y-5 text-xs">
+            <div class="col-span-2 flex items-center justify-between border-b border-line/40 pb-3">
+              <dt class="text-subtle">Estado actual</dt>
+              <dd class="font-medium"><app-status-badge [status]="t.status" /></dd>
+            </div>
+
+            <div>
+              <dt class="mb-1 text-subtle">Registrado el</dt>
+              <dd class="font-medium text-ink">{{ t.createdAt ? (t.createdAt | date:'dd MMM, HH:mm') : '--' }}</dd>
+            </div>
+
+            <div>
+              <dt class="mb-1 text-subtle">Actualizado el</dt>
+              <dd class="font-medium text-ink">{{ t.updatedAt ? (t.updatedAt | date:'dd MMM, HH:mm') : '--' }}</dd>
+            </div>
+
+            <!-- Creador integrado dinámicamente -->
+            @for (event of audit(); track $index) {
+            @if (event.eventCode === 'CREATED') {
+            <div>
+              <dt class="mb-1 text-subtle">Solicitante</dt>
+              <dd class="truncate font-medium text-ink" [title]="event.actorName">{{ event.actorName }}</dd>
+            </div>
+            }
+            }
+
+            <div>
+              <dt class="mb-1 text-subtle">Responsable</dt>
+              <dd class="truncate font-medium text-ink">
+                {{ t.assignedDeveloperId ? developerName(t.assignedDeveloperId) : 'Sin asignar' }}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <!-- 3. ACTIVIDAD (Timeline visual) -->
+      <section class="min-w-0 shrink-0 max-md:order-3" aria-labelledby="audit-heading">
+        <div class="px-2">
+          <h2 id="audit-heading" class="mb-4 text-sm font-medium text-ink">Actividad reciente</h2>
+
+          <!-- Línea del timeline real -->
+          <ol class="relative ml-2 space-y-5 border-l border-line/60">
+            @for (event of audit(); track $index) {
+            <li class="pl-5">
+              <!-- Nodo del timeline (Punto) -->
+              <span
+                class="absolute -left-[5px] top-1.5 size-2.5 rounded-full border-2 border-surface bg-line-strong ring-2 ring-transparent transition-colors hover:bg-accent"></span>
+
+              <div class="flex flex-col gap-0.5">
+                <span class="text-xs font-semibold text-ink">{{ auditEventLabel(event) }}</span>
+                <span class="text-[11px] text-muted">{{ event.actorName }} • {{ event.occurredAt | date:'dd MMM yyyy,
+                  HH:mm' }}</span>
+
+                @if (event.comment) {
+                <div class="mt-1.5 rounded-md bg-surface-subtle/40 p-2 text-xs text-ink/80 border border-line/30">
+                  {{ event.comment }}
+                </div>
+                }
+              </div>
+            </li>
+            }
+          </ol>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+  }
+</section>
+
+<!-- ============================================================
+     5. PLANTILLAS Y DIÁLOGOS (fuera del flujo visual)
+        Feedback → Rechazar → Asignar → Imagen ampliada
+     ============================================================ -->
+<ng-template #operationFeedback>
+  @if (error() || warning() || message()) {
+  <div data-operation-feedback tabindex="-1" class="mb-4 scroll-mt-20" aria-live="polite">
+    @if (error()) { <app-feedback-message tone="error" title="No pudimos completar la operación" [message]="error()" />
+    }
+    @if (warning()) { <app-feedback-message tone="warning" title="Revisa los pasos pendientes" [message]="warning()" />
+    }
+    @if (message()) { <app-feedback-message [tone]="feedbackArea() === 'evidence' ? 'info' : 'success'"
+      [title]="feedbackArea() === 'evidence' ? 'Descarga solicitada' : 'Operación completada'" [message]="message()" />
+    }
+  </div>
+  }
+</ng-template>
+
+<app-modal label="Rechazar solicitud" [busy]="busy()" [open]="reviewDialog() === 'reject'"
+  (closed)="reviewDialog.set(null)">
+  <div class="flex items-start justify-between gap-4 border-b border-line bg-surface-muted/50 p-6">
+    <div>
+      <p class="mt-0 mb-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">Revisión del incidente</p>
+      <h2 class="mt-0 mb-1 text-lg font-semibold tracking-tight text-ink">Rechazar solicitud</h2>
+      <p class="m-0 text-xs text-muted">Registra un motivo claro. El solicitante podrá consultarlo en el detalle del
+        incidente.</p>
+    </div>
+  </div>
+  <form [formGroup]="rejectForm" (ngSubmit)="rejectTicket()" novalidate>
+    <div class="p-6">
+      <label class="flex min-w-0 flex-col gap-1.5">
+        <span class="text-xs font-semibold text-ink">Motivo del rechazo</span>
+        <textarea
+          class="block min-h-[110px] w-full resize-y rounded-md border border-line-strong bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink transition-colors placeholder:text-placeholder hover:border-muted focus:border-input-focus focus:outline-none"
+          formControlName="reason" rows="4" maxlength="1000" [readonly]="busy()"
+          [attr.aria-invalid]="rejectForm.controls.reason.touched && rejectForm.controls.reason.invalid"
+          placeholder="Explica por qué no se puede atender esta solicitud."></textarea>
+      </label>
+      @if (rejectForm.controls.reason.touched && rejectForm.controls.reason.invalid) {
+      <p class="mt-2 mb-0 text-xs text-danger" role="alert">El motivo es obligatorio y debe tener hasta 1000
+        caracteres.</p>
+      }
+    </div>
+    <div class="border-t border-line bg-surface-muted/50 px-6 py-4">
+      @if (feedbackArea() === 'action' && reviewDialog() === 'reject') { <ng-container
+        [ngTemplateOutlet]="operationFeedback" /> }
+      <div class="flex flex-wrap items-center justify-end gap-2.5">
+        <button
+          class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-surface px-5 py-2 text-xs font-medium text-accent shadow-2xs transition-colors hover:bg-surface-subtle  disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          type="button" [disabled]="busy()" (click)="reviewDialog.set(null)">Volver</button>
+        <button
+          class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-3.5 py-2 text-xs font-medium text-danger-contrast shadow-2xs transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          type="submit" [disabled]="busy()">{{ busy() ? 'Rechazando…' : 'Confirmar rechazo' }}</button>
+      </div>
+    </div>
+  </form>
+</app-modal>
+
+<app-modal label="Asignar desarrollador" [busy]="busy()" [open]="reviewDialog() === 'assign'"
+  (closed)="reviewDialog.set(null)">
+  <div class="flex items-start justify-between gap-4 border-b border-line bg-surface-muted/50 p-6">
+    <div>
+      <p class="mt-0 mb-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">Asignación</p>
+      <h2 class="mt-0 mb-1 text-lg font-semibold tracking-tight text-ink">Asignar desarrollador</h2>
+      <p class="m-0 text-xs text-muted">Selecciona quién estará a cargo de la atención de este incidente.</p>
+    </div>
+  </div>
+  <div class="p-6">
+    <label class="flex min-w-0 flex-col gap-1.5">
+      <span class="text-xs font-semibold text-ink">Desarrollador</span>
+      <select
+        class="block h-9 w-full rounded-md border border-line-strong bg-surface px-3 text-xs text-ink focus:border-input-focus focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+        [disabled]="busy()" [value]="selectedDeveloper()" (change)="selectedDeveloper.set($any($event.target).value)">
+        @for (developer of developers; track developer.id) {
+        <option [value]="developer.id">{{ developer.name }}</option>
+        }
+      </select>
+    </label>
+  </div>
+  <div class="border-t border-line bg-surface-muted/50 px-6 py-4">
+    @if (feedbackArea() === 'action' && reviewDialog() === 'assign') { <ng-container
+      [ngTemplateOutlet]="operationFeedback" /> }
+    <div class="flex flex-wrap items-center justify-end gap-2.5">
+      <button
+        class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-accent bg-surface px-5 py-2 text-xs font-medium text-accent shadow-2xs transition-colors hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        type="button" [disabled]="busy()" (click)="reviewDialog.set(null)">Volver</button>
+      <button
+        class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-3.5 py-2 text-xs font-medium text-strong-contrast shadow-2xs transition-colors hover:bg-strong-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        type="button" [disabled]="busy()" (click)="assignTicket()">{{ busy() ? 'Asignando…' : 'Confirmar asignación'
+        }}</button>
+    </div>
+  </div>
+</app-modal>
+
+<dialog #imageDialog
+  class="m-auto max-h-[90dvh] w-[min(1000px,calc(100vw-32px))] overflow-auto rounded-xl border border-line p-0 shadow-2xl backdrop:bg-overlay"
+  aria-labelledby="image-dialog-title" (close)="enlargedImage.set(null)">
+  <div class="flex items-start justify-between gap-4 border-b border-line bg-surface-muted p-6">
+    <div class="min-w-0">
+      <h2 id="image-dialog-title" class="mt-0 mb-1 truncate text-base font-semibold tracking-tight text-ink">{{
+        enlargedImage()?.fileName }}</h2>
+      <p class="m-0 text-xs text-muted">Vista ampliada de la evidencia.</p>
+    </div>
+    <button
+      class="inline-flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:bg-surface-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      type="button" aria-label="Cerrar imagen" autofocus (click)="closeImage()">
+      <app-icon name="close" />
+    </button>
+  </div>
+  @if (enlargedImage(); as image) {
+  <div class="flex items-center justify-center bg-viewer p-6">
+    <img class="mx-auto block max-h-[70dvh] max-w-full object-contain" [src]="image.previewUrl"
+      [alt]="image.fileName" />
+  </div>
+  }
+</dialog>
