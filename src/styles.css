@@ -1,0 +1,290 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  /* Tokens definidos en DESIGN.md: identidad cálida, simple y cercana. */
+  --ui-canvas: #ffffff;
+  --ui-surface: #ffffff;
+  --ui-surface-muted: #f4f6f8;
+  --ui-surface-subtle: #fff3eb;
+  --ui-surface-hover: #fff0e5;
+
+  --ui-ink: #2d3142;
+  --ui-ink-hover: #202433;
+  --ui-muted: #5c6479;
+  --ui-subtle: #8e95a5;
+
+  --ui-line: #e2e6ec;
+  --ui-line-strong: #ccd2dc;
+  --ui-line-strong-hover: #aeb7c5;
+  --ui-line-subtle: #f2f4f7;
+
+  --ui-primary: #ff6600;
+  --ui-accent: #FE6600;
+  --ui-accent-hover: #e05300;
+  --ui-accent-soft: #fff3eb;
+  --ui-accent-contrast: #ffffff;
+
+  --ui-strong: #18181b;
+  --ui-strong-hover: #27272a;
+  --ui-strong-contrast: #ffffff;
+
+  --ui-focus: #ff6600;
+  --ui-focus-soft: #fff0e5;
+
+  --ui-danger: #dc2626;
+  --ui-danger-hover: #b91c1c;
+  --ui-danger-soft: #fef2f2;
+  --ui-danger-strong: #a71d2a;
+  --ui-danger-contrast: #ffffff;
+
+  --ui-success: #16a34a;
+  --ui-success-soft: #ecfdf5;
+  --ui-success-strong: #065f46;
+
+  --ui-warning: #d97706;
+  --ui-warning-soft: #fffbeb;
+  --ui-warning-strong: #8d630e;
+
+  --ui-info: #5577a5;
+  --ui-info-soft: #eef4ff;
+  --ui-info-strong: #405b81;
+
+  --ui-placeholder: #8e95a5;
+  --ui-input: #f4f6f8;
+  --ui-input-border: transparent;
+  --ui-input-border-hover: #e2e6ec;
+  --ui-input-focus: #ff6600;
+  --ui-input-disabled: #f4f6f8;
+  --ui-input-disabled-text: #5c6479;
+
+  --ui-overlay: rgb(40 40 40 / 0.45);
+  --ui-viewer: #0f172a;
+  --ui-chart-track: #edf1f7;
+  --ui-chart-fill: #ff6600;
+
+  --ui-selection: #ffedd5;
+  --ui-selection-text: #78350f;
+  --ui-elevation-soft: 0 8px 24px rgb(45 49 66 / 0.07);
+  --ui-elevation-overlay: 0 16px 40px rgb(0 0 0 / 0.15);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --ui-canvas: #060910;
+  --ui-surface: #090e16;
+  --ui-surface-muted: #0f172a;
+  --ui-surface-subtle: #0d131d;
+  --ui-surface-hover: #131924;
+
+  --ui-ink: #e6edf7;
+  --ui-ink-hover: #cbd5e1;
+  --ui-muted: #94a3b8;
+  --ui-subtle: #64748b;
+
+  --ui-line: #1a2232;
+  --ui-line-strong: #191f29;
+  --ui-line-strong-hover: #2e3745;
+  --ui-line-subtle: #0f1520;
+
+  
+  --ui-accent: #f97316;
+  --ui-accent-hover: #fb923c;
+  --ui-accent-soft: #2a1a0e;
+  --ui-accent-contrast: #050810;
+
+  --ui-strong: #f8fafc;
+  --ui-strong-hover: #e2e8f0;
+  --ui-strong-contrast: #070a14;
+
+  --ui-focus: #60a5fa;
+  --ui-focus-soft: #1e3a8a;
+
+  --ui-danger: #f87171;
+  --ui-danger-hover: #fca5a5;
+  --ui-danger-soft: #2b1417;
+  --ui-danger-strong: #fca5a5;
+  --ui-danger-contrast: #0b1120;
+
+  --ui-success: #34d399;
+  --ui-success-soft: #0c2a22;
+  --ui-success-strong: #6ee7b7;
+
+  --ui-warning: #fbbf24;
+  --ui-warning-soft: #2a220c;
+  --ui-warning-strong: #fcd34d;
+
+  --ui-info: #60a5fa;
+  --ui-info-soft: #101f38;
+  --ui-info-strong: #93c5fd;
+
+  --ui-placeholder: #64748b;
+  --ui-input: #0f172a;
+  --ui-input-border: #334155;
+  --ui-input-border-hover: #475569;
+  --ui-input-focus: #60a5fa;
+  --ui-input-disabled: #162033;
+  --ui-input-disabled-text: #94a3b8;
+
+  --ui-overlay: rgb(2 6 23 / 0.72);
+  --ui-viewer: #020617;
+  --ui-chart-track: #1e293b;
+  --ui-chart-fill: #f97316;
+
+  --ui-selection: #7c2d12;
+  --ui-selection-text: #ffedd5;
+  --ui-elevation-soft: 0 2px 8px rgb(0 0 0 / 0.28);
+  --ui-elevation-overlay: 0 24px 80px rgb(0 0 0 / 0.55);
+}
+
+@theme inline {
+  --color-primary-50: #fff7ed;
+  --color-primary-100: #ffedd5;
+  --color-primary-500: #ff6600;
+  --color-primary-600: #f35f07;
+  --color-primary-700: #e05300;
+
+  --color-canvas: var(--ui-canvas);
+  --color-surface: var(--ui-surface);
+  --color-surface-muted: var(--ui-surface-muted);
+  --color-surface-subtle: var(--ui-surface-subtle);
+  --color-surface-hover: var(--ui-surface-hover);
+
+  --color-ink: var(--ui-ink);
+  --color-ink-hover: var(--ui-ink-hover);
+  --color-muted: var(--ui-muted);
+  --color-subtle: var(--ui-subtle);
+
+  --color-line: var(--ui-line);
+  --color-line-strong: var(--ui-line-strong);
+  --color-line-strong-hover: var(--ui-line-strong-hover);
+  --color-line-subtle: var(--ui-line-subtle);
+
+  --color-accent: var(--ui-accent);
+  --color-accent-hover: var(--ui-accent-hover);
+  --color-accent-soft: var(--ui-accent-soft);
+  --color-accent-contrast: var(--ui-accent-contrast);
+
+  --color-strong: var(--ui-strong);
+  --color-strong-hover: var(--ui-strong-hover);
+  --color-strong-contrast: var(--ui-strong-contrast);
+
+  --color-focus: var(--ui-focus);
+  --color-focus-soft: var(--ui-focus-soft);
+
+  --color-danger: var(--ui-danger);
+  --color-danger-hover: var(--ui-danger-hover);
+  --color-danger-soft: var(--ui-danger-soft);
+  --color-danger-strong: var(--ui-danger-strong);
+  --color-danger-contrast: var(--ui-danger-contrast);
+
+  --color-success: var(--ui-success);
+  --color-success-soft: var(--ui-success-soft);
+  --color-success-strong: var(--ui-success-strong);
+
+  --color-warning: var(--ui-warning);
+  --color-warning-soft: var(--ui-warning-soft);
+  --color-warning-strong: var(--ui-warning-strong);
+
+  --color-info: var(--ui-info);
+  --color-info-soft: var(--ui-info-soft);
+  --color-info-strong: var(--ui-info-strong);
+
+  --color-placeholder: var(--ui-placeholder);
+  --color-input: var(--ui-input);
+  --color-input-border: var(--ui-input-border);
+  --color-input-border-hover: var(--ui-input-border-hover);
+  --color-input-focus: var(--ui-input-focus);
+  --color-input-disabled: var(--ui-input-disabled);
+  --color-input-disabled-text: var(--ui-input-disabled-text);
+
+  --color-overlay: var(--ui-overlay);
+  --color-viewer: var(--ui-viewer);
+  --color-chart-track: var(--ui-chart-track);
+  --color-chart-fill: var(--ui-chart-fill);
+
+  --shadow-soft: var(--ui-elevation-soft);
+  --shadow-overlay: var(--ui-elevation-overlay);
+
+  --font-sans: Nunito, ui-rounded, 'Arial Rounded MT Bold', ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 90px;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-sm leading-normal text-ink antialiased;
+  }
+
+  button:not(:disabled),
+  a {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
+
+  
+
+  ::selection {
+    background-color: var(--ui-selection);
+    color: var(--ui-selection-text);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+
+/* Scrollbar ultra minimalista y moderno para modales y contenedores */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 12px 0; /* Deja espacio arriba y abajo para que no choque con los bordes redondeados */
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: rgba(150, 150, 150, 0.25);
+  border-radius: 9999px;
+  transition: background-color 0.2s ease;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(150, 150, 150, 0.5);
+}
+
+/* Soporte para Firefox */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 150, 150, 0.25) transparent;
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-strong-contrast shadow-sm transition-all duration-200 hover:-translate-y-[1px] hover:bg-accent-hover hover:shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 max-md:w-auto max-md:flex-1;
+  }
+  
+  .btn-secondary {
+    @apply inline-flex min-h-9 w-full items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 py-2 text-xs font-medium text-ink shadow-2xs transition-all duration-200 hover:-translate-y-[1px] hover:bg-surface-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50 max-md:w-auto max-md:flex-1;
+  }
+}

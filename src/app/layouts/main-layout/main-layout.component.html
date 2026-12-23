@@ -1,0 +1,146 @@
+<a href="#main-content"
+  class="fixed -top-[100px] left-4 z-[100] rounded-md bg-strong px-4 py-3 text-strong-contrast focus:top-3">Saltar al
+  contenido</a>
+
+<button
+  class="hidden max-md:data-[visible=true]:fixed max-md:data-[visible=true]:inset-0 max-md:data-[visible=true]:z-[35] max-md:data-[visible=true]:block max-md:data-[visible=true]:border-0 max-md:data-[visible=true]:bg-overlay backdrop-blur-xs transition-opacity"
+  [attr.data-visible]="mobileNavOpen()" (click)="closeNavigation()" aria-label="Cerrar navegación"
+  tabindex="-1"></button>
+
+<aside #sidebar id="main-navigation"
+  class="fixed inset-y-0 left-0 z-40 flex w-[260px] flex-col border-r border-line bg-surface px-4 pt-7 pb-5 max-md:-translate-x-full max-md:transition-transform max-md:data-[open=true]:translate-x-0"
+  [attr.data-open]="mobileNavOpen()" [attr.inert]="isMobile() && !mobileNavOpen() ? '' : null"
+  (keydown)="navKey($event)">
+  <a routerLink="/inicio" class="flex items-center gap-3 px-3 text-ink no-underline" (click)="mobileNavOpen.set(false)">
+    <span>
+      <strong class="block text-[15px] font-semibold tracking-tight">Sistema</strong>
+      <small class="block text-[11px] font-normal text-muted">Plataforma de soporte</small>
+    </span>
+  </a>
+
+  <button
+    class="absolute top-3 right-3 hidden size-8 max-md:inline-flex items-center justify-center rounded-md border border-line bg-surface text-muted hover:bg-surface-muted hover:text-ink transition-colors"
+    type="button" aria-label="Cerrar navegación" (click)="closeNavigation()"><app-icon name="close" /></button>
+
+  <p class="mx-3 mt-8 mb-2.5 text-[10px] font-bold tracking-[.1em] text-subtle uppercase">Espacio de trabajo</p>
+
+  <nav class="flex flex-col gap-2" aria-label="Navegación principal">
+    @for (item of navItems(); track item.key) {
+    <a class="group relative flex min-h-[40px] items-center gap-3 rounded-md px-3 py-2 text-[13px] font-medium text-muted no-underline transition-colors border border-transparent hover:border-accent hover:text-accent data-[active=true]:bg-accent data-[active=true]:font-semibold data-[active=true]:text-input"
+      [attr.data-active]="isActive(item.key)" [attr.aria-current]="isActive(item.key) ? 'page' : null"
+      [routerLink]="item.path" [queryParams]="item.query" (click)="mobileNavOpen.set(false)">
+      <app-icon [name]="item.icon" class="text-subtle group-data-[active=true]:text-input transition-colors" />
+      <span>{{ item.label }}</span>
+    </a>
+    }
+  </nav>
+
+  <div class="mt-auto border-t border-line pt-4">
+    <div class="mb-3 flex min-w-0 items-center gap-2.5 px-1">
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-muted text-xs font-semibold text-ink shadow-2xs"
+        aria-hidden="true">{{ initials() }}</span>
+      <div class="min-w-0">
+        <p class="truncate text-xs font-medium text-ink">{{ auth.currentUser()?.fullUsername ||
+          auth.currentUser()?.email }}</p>
+        <p class="text-[11px] text-muted">{{ roleLabel() }}</p>
+      </div>
+    </div>
+    <button
+      class="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-md border border-transparent bg-transparent px-3 py-2 text-[13px] font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+      type="button" (click)="requestLogout()">
+      <app-icon name="logout" class="text-subtle" />Cerrar sesión
+    </button>
+  </div>
+</aside>
+
+<div class="flex min-h-dvh flex-col ml-[260px] max-md:ml-0 bg-surface-muted/50"
+  [attr.inert]="mobileNavOpen() ? '' : null">
+  <header
+    class="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-line bg-surface/80 backdrop-blur-md px-8 max-md:px-4">
+    <div class="flex flex-wrap items-center gap-3">
+      <button #navToggle
+        class="hidden size-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-muted hover:bg-surface-subtle hover:text-ink max-md:inline-flex transition-colors"
+        type="button" [attr.aria-expanded]="mobileNavOpen()" aria-controls="main-navigation"
+        aria-label="Abrir navegación" (click)="openNavigation()">
+        <app-icon name="menu" />
+      </button>
+      <div class="flex items-center gap-2 text-xs text-muted">
+        <span class="max-md:hidden">Soporte</span>
+        <span class="max-md:hidden text-subtle" aria-hidden="true">/</span>
+        <strong class="font-medium text-ink">{{ currentSection() }}</strong>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 text-xs text-muted">
+      <button
+        class="inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:bg-surface-subtle hover:text-ink"
+        type="button" [attr.aria-label]="theme.theme() === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro'"
+        [attr.title]="theme.theme() === 'dark' ? 'Modo claro' : 'Modo oscuro'" (click)="theme.toggle()">
+        <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+      </button>
+      <span class="max-md:hidden font-medium text-muted">{{ roleLabel() }}</span>
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-lg border border-line bg-surface-subtle text-xs font-semibold text-ink shadow-2xs"
+        aria-hidden="true">{{ initials() }}</span>
+    </div>
+  </header>
+
+  <main id="main-content" class="min-w-0 flex-1 p-8 max-[1100px]:px-6 max-[1100px]:py-6 max-md:p-4" tabindex="-1">
+    <div class="mx-auto min-w-0 max-w-[1240px]">
+      <app-feedback-outlet />
+      <router-outlet (activate)="pageChanged()" />
+    </div>
+  </main>
+
+  <footer
+    class="flex justify-between gap-4 border-t border-line bg-surface px-8 py-4 text-xs text-muted max-md:p-4 max-md:text-[11px]">
+    <span>Plataforma de soporte</span>
+    <span class="max-md:hidden text-subtle">Gestión y seguimiento de incidentes</span>
+  </footer>
+</div>
+
+<app-modal label="Cerrar sesión" [open]="logoutOpen()" [busy]="loggingOut()" (closed)="logoutOpen.set(false)">
+  <div class="flex items-start justify-between gap-4 border-b border-line p-6 bg-surface-muted/50">
+    <div>
+      <p class="mt-0 mb-1.5 text-[11px] font-semibold tracking-wider text-muted uppercase">Tu cuenta</p>
+      <h2 class="mt-0 mb-1 text-lg font-semibold tracking-tight text-ink">Cerrar sesión</h2>
+      <p class="m-0 text-[13px] leading-relaxed text-muted">Finalizarás tu acceso a la plataforma en este navegador.
+        Guarda los cambios pendientes antes de continuar.</p>
+    </div>
+  </div>
+
+  <div class="p-6">
+    @if (logoutError()) {
+    <div class="mb-4">
+      <app-feedback-message tone="error" title="No se pudo cerrar la sesión" [message]="logoutError()" />
+    </div>
+    }
+    <div class="flex min-w-0 items-center gap-3 rounded-lg border border-line bg-surface-muted/50 p-3">
+      <span
+        class="grid size-8 shrink-0 place-items-center rounded-md border border-line bg-surface text-xs font-semibold text-ink">{{
+        initials() }}</span>
+      <div class="min-w-0">
+        <p class="truncate text-xs font-medium text-ink">{{ auth.currentUser()?.email }}</p>
+        <p class="text-[11px] text-muted">{{ roleLabel() }}</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flex flex-wrap items-center justify-end gap-2.5 border-t border-line bg-surface-muted/50 px-6 py-4">
+    <button
+      class="inline-flex min-h-9 items-center  justify-center gap-2 rounded-full border border-accent bg-surface px-3.5 py-2 text-xs font-medium text-accent transition-colors px-5 shadow-2xs"
+      type="button" [disabled]="loggingOut()" (click)="logoutOpen.set(false)">
+      Cerrar
+    </button>
+    <button
+      class="inline-flex min-h-9 items-center justify-center gap-2 rounded-full border border-transparent bg-accent px-3.5 py-2 text-xs font-medium text-danger-contrast transition-colors hover:bg-accent-hover shadow-2xs"
+      type="button" [disabled]="loggingOut()" (click)="logout()">
+      @if (loggingOut()) {
+      <span class="inline-block size-3.5 flex-none animate-spin rounded-full border-2 border-white border-r-transparent"
+        aria-hidden="true"></span>
+      }
+      {{ loggingOut() ? 'Cerrando sesión…' : 'Cerrar sesión' }}
+    </button>
+  </div>
+</app-modal>
